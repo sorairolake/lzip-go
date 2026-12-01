@@ -12,4 +12,7 @@
     ":configMigration",
   ],
   minimumReleaseAge: "7 days",
+  gomod: {
+    postUpdateOptions: ["gomodTidy"],
+  },
 }
