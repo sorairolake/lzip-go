@@ -195,3 +195,47 @@ func TestVerifyWriterOptions(t *testing.T) {
 		t.Errorf("expected too large dictionary size `%v`, got `%v`", expected, size)
 	}
 }
+
+func TestWriterHeaderDictSize(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		dictSize uint32
+		expected byte
+	}{
+		{lzip.MinDictSize, 0x0C},
+		{lzip.MinDictSize + 1, 0xED},
+		{5000, 0xCD},
+		{65537, 0xF1},
+		{3 << 20, 0x96},
+		{lzip.DefaultDictSize, 0x17},
+		{lzip.MaxDictSize - 1, 0x1D},
+		{lzip.MaxDictSize, 0x1D},
+	}
+
+	for _, test := range tests {
+		var buf bytes.Buffer
+
+		writer, err := lzip.NewWriterOptions(&buf, &lzip.WriterOptions{DictSize: test.dictSize})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if _, err := writer.Write([]byte("Hello, world!")); err != nil {
+			t.Fatal(err)
+		}
+
+		if err := writer.Close(); err != nil {
+			t.Fatal(err)
+		}
+
+		if ds := buf.Bytes()[lzip.HeaderSize-1]; ds != test.expected {
+			t.Errorf(
+				"expected coded dictionary size `%#x` for `%v`, got `%#x`",
+				test.expected,
+				test.dictSize,
+				ds,
+			)
+		}
+	}
+}
