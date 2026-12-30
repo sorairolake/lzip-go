@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/google/go-cmdtest"
+	"github.com/sorairolake/lzip-go"
 )
 
 var testFiles = []string{
@@ -58,6 +59,35 @@ func copyFile(srcFile, dstFile string) error {
 	return nil
 }
 
+// TestCompressWriteError checks that the input file is not removed if the
+// compressed data could not be written.
+func TestCompressWriteError(t *testing.T) {
+	t.Parallel()
+
+	const fullDevice = "/dev/full"
+	if _, err := os.Stat(fullDevice); err != nil {
+		t.Skipf("%s is not available", fullDevice)
+	}
+
+	file := filepath.Join(t.TempDir(), "foo.txt")
+	if err := copyFile("testdata/foo.txt", file); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.Symlink(fullDevice, file+".lz"); err != nil {
+		t.Fatal(err)
+	}
+
+	err := compress(file, os.Stdout, options{dictionarySize: lzip.DefaultDictSize})
+	if err == nil {
+		t.Fatal("unexpected success")
+	}
+
+	if _, err := os.Stat(file); err != nil {
+		t.Errorf("input file must be kept: %v", err)
+	}
+}
+
 func TestCLI(t *testing.T) {
 	t.Parallel()
 
@@ -97,7 +127,8 @@ func TestCLI(t *testing.T) {
 			}
 		}
 
-		return nil
+		// A compressed file without the ".lz" extension.
+		return copyFile(filepath.Join(wd, "testdata", "fox.lz"), filepath.Join(rootDir, "fox"))
 	}
 	ts.Commands["glzip"] = cmdtest.Program("glzip")
 	ts.Run(t, false)

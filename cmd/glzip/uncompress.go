@@ -13,7 +13,31 @@ import (
 	"github.com/sorairolake/lzip-go"
 )
 
-func uncompress(file string, output *os.File, opt options) (err error) {
+func uncompress(file string, output *os.File, opt options) error {
+	// All the output must have been written before the input file is removed.
+	if err := uncompressFile(file, output, opt); err != nil {
+		return err
+	}
+
+	if !opt.keep {
+		return os.Remove(file)
+	}
+
+	return nil
+}
+
+// uncompressedName returns the name of the output file for the given input
+// file. Like lzip, ".out" is appended if the input file has no ".lz" extension,
+// so that the output file never overwrites the input file.
+func uncompressedName(file string) string {
+	if name, ok := strings.CutSuffix(file, ".lz"); ok {
+		return name
+	}
+
+	return file + ".out"
+}
+
+func uncompressFile(file string, output *os.File, opt options) (err error) {
 	input, err := os.Open(file)
 	if err != nil {
 		return err
@@ -34,31 +58,20 @@ func uncompress(file string, output *os.File, opt options) (err error) {
 	}
 
 	if !opt.stdout {
-		out, err := os.Create(strings.TrimSuffix(file, ".lz"))
+		output, err = os.Create(uncompressedName(file))
 		if err != nil {
 			return err
 		}
 
-		output = out
+		defer func() {
+			e := output.Close()
+			if e != nil {
+				err = e
+			}
+		}()
 	}
 
-	defer func() {
-		e := output.Close()
-		if e != nil {
-			err = e
-		}
-	}()
+	_, err = io.Copy(output, reader)
 
-	if _, err := io.Copy(output, reader); err != nil {
-		return err
-	}
-
-	if !opt.keep {
-		err := os.Remove(file)
-		if err != nil {
-			return err
-		}
-	}
-
-	return nil
+	return err
 }

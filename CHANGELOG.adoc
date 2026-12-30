@@ -20,6 +20,12 @@ project adheres to https://semver.org/[Semantic Versioning].
 === Fixed
 
 * Fix `Reader` to support multi-member files ({issue-url}/138[#138])
+* Fix `glzip` to keep the input file if the output could not be written
+* Fix `glzip` to not truncate an existing output file if the input file cannot be
+  opened or the dictionary size is invalid
+* Fix `glzip` to not overwrite the input file when decompressing a file without
+  the `.lz` extension
+* Fix `glzip` to handle multiple files with `-stdout`
 
 == {compare-url}/v0.3.7\...v0.3.8[0.3.8] - 2025-08-22
 
