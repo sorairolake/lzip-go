@@ -20,6 +20,7 @@ project adheres to https://semver.org/[Semantic Versioning].
 === Fixed
 
 * Fix `Reader` to support multi-member files ({issue-url}/138[#138])
+* Fix `Reader.Read` to not hang if the given buffer is empty
 
 == {compare-url}/v0.3.7\...v0.3.8[0.3.8] - 2025-08-22
 

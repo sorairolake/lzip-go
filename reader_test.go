@@ -334,3 +334,35 @@ func TestReadAfterEOF(t *testing.T) {
 		t.Errorf("unexpected error: %v", err)
 	}
 }
+
+func TestReadEmptyBuffer(t *testing.T) {
+	t.Parallel()
+
+	file, err := os.Open("testdata/test.txt.lz")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	reader, err := lzip.NewReader(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if n, err := reader.Read(nil); n != 0 || err != nil {
+		t.Errorf("expected `0` and no error, got `%v` and `%v`", n, err)
+	}
+
+	data, err := os.ReadFile("testdata/test.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	out, err := io.ReadAll(reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !bytes.Equal(out, data) {
+		t.Error("unexpected mismatch between uncompressed data and test data")
+	}
+}

@@ -113,6 +113,12 @@ func (z *Reader) Read(p []byte) (int, error) {
 		return 0, z.err
 	}
 
+	// The decompressor returns 0 and no error for an empty buffer, which would
+	// cause an infinite loop below.
+	if len(p) == 0 {
+		return 0, nil
+	}
+
 	for {
 		n, err := z.decompressor.Read(p)
 
