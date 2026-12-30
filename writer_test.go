@@ -56,6 +56,31 @@ func TestWriter(t *testing.T) {
 	}
 }
 
+func TestWriterEmpty(t *testing.T) {
+	t.Parallel()
+
+	var buf bytes.Buffer
+
+	writer := lzip.NewWriter(&buf)
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	reader, err := lzip.NewReader(&buf)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	out, err := io.ReadAll(reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(out) != 0 {
+		t.Errorf("expected no uncompressed data, got %d bytes", len(out))
+	}
+}
+
 func TestWriterOptions(t *testing.T) {
 	t.Parallel()
 

@@ -86,20 +86,29 @@ func NewWriterOptions(w io.Writer, opt *WriterOptions) (*Writer, error) {
 	return z, nil
 }
 
+// writeHeader writes the lzip header if it has not been written yet.
+func (z *Writer) writeHeader() error {
+	if z.wroteHeader {
+		return nil
+	}
+
+	z.wroteHeader = true
+
+	var header [headerSize]byte
+
+	copy(header[:magicSize], z.header.magic[:])
+	header[4] = byte(z.header.version)
+	header[5] = z.header.dictSize
+
+	_, err := z.w.Write(header[:])
+
+	return err
+}
+
 // Write compresses the given uncompressed data.
 func (z *Writer) Write(p []byte) (int, error) {
-	if !z.wroteHeader {
-		z.wroteHeader = true
-
-		var header [headerSize]byte
-
-		copy(header[:magicSize], z.header.magic[:])
-		header[4] = byte(z.header.version)
-		header[5] = z.header.dictSize
-
-		if _, err := z.w.Write(header[:]); err != nil {
-			return 0, err
-		}
+	if err := z.writeHeader(); err != nil {
+		return 0, err
 	}
 
 	n, err := z.compressor.Write(p)
@@ -121,6 +130,11 @@ func (z *Writer) Close() error {
 	}
 
 	z.closed = true
+
+	// The header has not been written yet if there was no data to compress.
+	if err := z.writeHeader(); err != nil {
+		return err
+	}
 
 	if err := z.compressor.Close(); err != nil {
 		return err
