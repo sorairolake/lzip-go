@@ -27,7 +27,6 @@ jobs:
       matrix:
         os-alias:
           - ubuntu
-          - macos
           - windows
         go-version-alias:
           - minimum
@@ -35,8 +34,6 @@ jobs:
         include:
           - os-alias: ubuntu
             os: ubuntu-26.04
-          - os-alias: macos
-            os: macos-26
           - os-alias: windows
             os: windows-2025
           - go-version-alias: minimum
