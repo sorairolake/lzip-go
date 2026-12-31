@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: 2024 Shun Sakai
+#
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# An existing output file is kept if the input file does not exist.
+$ glzip foo.txt
+$ glzip foo.txt --> FAIL
+glzip: open foo.txt: no such file or directory
+
+$ glzip -decompress foo.txt.lz
+$ cat foo.txt
+Hello, world!
+
+# An existing output file is kept if the dictionary size is invalid.
+$ glzip -keep foo.txt
+$ glzip -dictionary-size 4095 foo.txt --> FAIL
+glzip: lzip: dictionary size is too small
+
+$ glzip -decompress -stdout foo.txt.lz
+Hello, world!
