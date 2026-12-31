@@ -55,12 +55,14 @@ func newHeader(dictSize uint32) *header {
 	ds := bits.Len32(dictSize - 1)
 
 	if dictSize > MinDictSize {
-		base := 1 << dictSize
+		base := 1 << ds
 		frac := base / 16
 
 		for i := 7; i >= 1; i-- {
-			if (base - (i * frac)) >= ds {
+			if (base - (i * frac)) >= int(dictSize) {
 				ds |= i << 5
+
+				break
 			}
 		}
 	}
